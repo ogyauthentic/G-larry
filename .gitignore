@@ -1,0 +1,17 @@
+# Dependencies
+/node_modules
+
+# Next.js output
+/.next
+/out
+
+# Local environment files
+.env*.local
+
+# Logs and editor files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+*.log
+node_modules
