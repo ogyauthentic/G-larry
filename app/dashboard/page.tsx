@@ -12,12 +12,15 @@ import {
   LogOut,
   Search,
   Settings,
+  Store,
   Upload,
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { VendorsView } from "./vendor-admin";
 
 const navItems = [
+  ["Vendors", Store],
   ["Overview", Grid2X2],
   ["My Photos", ImageIcon],
   ["Albums", Folder],
@@ -29,8 +32,9 @@ const navItems = [
 ] as const;
 
 export default function Dashboard() {
-  const [active, setActive] = useState("Overview");
+  const [active, setActive] = useState("Vendors");
   const [uploading, setUploading] = useState(false);
+  const [query, setQuery] = useState("");
 
   return (
     <main className="dashboard">
@@ -59,12 +63,16 @@ export default function Dashboard() {
         <header className="dashboard-header">
           <div>
             <p>WORKSPACE / 2026</p>
-            <h1>{active}</h1>
+            <h1>{active === "Vendors" ? "Vendor Directory & Gallery Hub" : active}</h1>
           </div>
           <div className="header-tools">
             <label>
               <Search />
-              <input placeholder="Search" />
+              <input
+                placeholder="Search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             </label>
             <button>
               <Bell />
@@ -72,7 +80,9 @@ export default function Dashboard() {
             <div className="avatar">AV</div>
           </div>
         </header>
-        {active === "Overview" ? (
+        {active === "Vendors" ? (
+          <VendorsView query={query} onQuery={setQuery} />
+        ) : active === "Overview" ? (
           <>
             <div className="stats-grid">
               {[

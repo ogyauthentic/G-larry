@@ -17,7 +17,8 @@ G-larry is a premium, cinematic photography portfolio platform for independent p
 
 - `/` — Public platform landing page
 - `/gallery/alex-voss` — Personal photographer portfolio
-- `/dashboard` — Photographer dashboard
+- `/dashboard` — Photographer dashboard (tab **Vendors**: Vendor Directory & Gallery Hub)
+- `/vendor/1`, `/vendor/2`, `/vendor/3`, ... — Halaman publik vendor, dibuat otomatis saat vendor didaftarkan (juga menerima `/vendor/vendor-1`)
 
 ## Tech Stack
 
@@ -62,12 +63,19 @@ npm start
 app/
   dashboard/
     page.tsx
+    vendor-admin.tsx
+  vendor/
+    [id]/
+      page.tsx
+  vendor.css
   gallery/
     [slug]/
       page.tsx
   globals.css
   layout.tsx
   page.tsx
+lib/
+  vendor-store.ts
 ```
 
 ## Roadmap

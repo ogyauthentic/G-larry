@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ArrowUpRight, Menu, X } from "lucide-react";
 import Link from "next/link";
+import { useVendors, vendorPath } from "../lib/vendor-store";
 
 const photographers = [
   { name: "Mara Voss", place: "Berlin, DE", category: "FASHION / PORTRAIT", image: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1400&q=88" },
@@ -13,6 +14,8 @@ const photographers = [
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { vendors } = useVendors();
+  const featured = vendors.filter((v) => v.status === "live").slice(0, 4);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -71,6 +74,31 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {featured.length > 0 && (
+        <section className="v-featured section" id="vendors">
+          <div className="section-heading horizontal">
+            <p className="eyebrow">{featured[0].vendorNumber} — {featured[featured.length - 1].vendorNumber}</p>
+            <h2>Featured vendors</h2>
+          </div>
+          <div className="v-featured-grid">
+            {featured.map((v, i) => (
+              <motion.div key={v.id} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.6, delay: i * 0.08 }}>
+                <Link href={vendorPath(v)} className="vc-card" aria-label={`Buka halaman ${v.name}`}>
+                  <div className="vc-cover">
+                    {v.cover && <motion.img src={v.cover} alt={v.name} whileHover={{ scale: 1.03 }} transition={{ duration: 0.6 }} />}
+                    <span className="vc-num">{v.vendorNumber}</span>
+                  </div>
+                  <div className="vc-body">
+                    <div className="vc-title"><h3>{v.name}</h3><ArrowUpRight aria-hidden /></div>
+                    <p className="vc-meta"><span>{v.category}</span><span>{v.city}</span><span>{v.photos.length} foto</span></p>
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="manifesto section">
         <p className="eyebrow">02 / The platform</p>
