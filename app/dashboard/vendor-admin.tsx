@@ -544,7 +544,12 @@ function EditorDrawer({
       <div className="vd-field">
         <span className="vd-label">Foto sampul</span>
         <div className="vd-cover-edit">
-          {cover ? <img src={cover} alt="Sampul saat ini" /> : <div className="vc-placeholder"><ImageIcon aria-hidden /></div>}
+          {cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={cover} alt="Sampul saat ini" />
+          ) : (
+            <div className="vc-placeholder"><ImageIcon aria-hidden /></div>
+          )}
           <label className="vd-btn">
             Ganti sampul
             <input
@@ -578,6 +583,7 @@ function EditorDrawer({
         <ul className="vd-photolist">
           {photos.map((p) => (
             <li key={p.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.src} alt="" />
               <div>
                 <input aria-label="Keterangan foto" placeholder="Keterangan" value={p.caption} onChange={(e) => patchPhoto(p.id, { caption: e.target.value })} />

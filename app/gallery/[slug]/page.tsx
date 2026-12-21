@@ -1,251 +1,169 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Menu, X } from "lucide-react";
+import { use, useCallback, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { PhotoViewer, type ViewerImage } from "../../components/photo-viewer";
+import { SiteNav } from "../../components/site-nav";
+import { getPortfolio } from "../../../lib/portfolios";
 
-const works = [
-  [
-    "Silent Body",
-    "PORTRAIT / 2025",
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1800&q=88",
-    "work-tall",
-  ],
-  [
-    "Red Earth",
-    "DOCUMENTARY / 2024",
-    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=88",
-    "work-wide",
-  ],
-  [
-    "After Hours",
-    "STREET / 2025",
-    "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1800&q=88",
-    "work-wide",
-  ],
-  [
-    "Soft Geometry",
-    "FASHION / 2024",
-    "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1600&q=88",
-    "work-tall",
-  ],
-  [
-    "Inheritance",
-    "PORTRAIT / 2025",
-    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=1800&q=88",
-    "work-wide",
-  ],
-];
+const reveal = {
+  initial: { opacity: 0, y: 30 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.12 },
+  transition: { duration: 0.6, ease: [0.22, 0.68, 0.2, 1] as const },
+};
 
-export default function GalleryPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
+export default function GalleryPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = use(params);
+  const portfolio = getPortfolio(slug);
   const [viewer, setViewer] = useState<number | null>(null);
+  const closeViewer = useCallback(() => setViewer(null), []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (viewer === null) return;
-      if (e.key === "Escape") setViewer(null);
-      if (e.key === "ArrowRight") setViewer((viewer + 1) % works.length);
-      if (e.key === "ArrowLeft")
-        setViewer((viewer - 1 + works.length) % works.length);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [viewer]);
+  const viewerImages = useMemo<ViewerImage[]>(
+    () =>
+      (portfolio?.works ?? []).map((work) => ({
+        id: work.title,
+        src: work.image,
+        title: work.title,
+        alt: `${work.title} — ${work.category} by ${portfolio?.name ?? "G-larry"}`,
+      })),
+    [portfolio],
+  );
+
+  if (!portfolio) {
+    return (
+      <main id="main" className="portfolio-missing">
+        <p className="eyebrow">Portfolio / {decodeURIComponent(slug)}</p>
+        <h1 className="display">This portfolio is not published.</h1>
+        <p>The address may have changed, or the photographer has not published this page yet.</p>
+        <div className="portfolio-missing__actions">
+          <Link href="/" className="button button--solid">Return to the archive</Link>
+          <Link href="/dashboard" className="button button--outline">Open the workspace</Link>
+        </div>
+      </main>
+    );
+  }
+
+  const navItems = [
+    { label: "Home", href: "#home" },
+    { label: "Work", href: "#work" },
+    { label: "About", href: "#about" },
+    { label: "Contact", href: "#contact" },
+    { label: "Archive", href: "/" },
+  ];
 
   return (
-    <main className="gallery-page">
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            className="menu-overlay dark"
-            initial={{ y: "-100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "-100%" }}
-            transition={{ duration: 0.65, ease: [0.76, 0, 0.24, 1] }}
-          >
-            <div className="menu-head">
-              <Link href="/">G-larry</Link>
-              <button onClick={() => setMenuOpen(false)}>
-                <X />
-              </button>
-            </div>
-            <nav>
-              {["Home", "Work", "About", "Collections", "Contact"].map(
-                (item, i) => (
-                  <motion.a
-                    key={item}
-                    href={`#${item.toLowerCase()}`}
-                    onClick={() => setMenuOpen(false)}
-                    initial={{ y: 40, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.2 + i * 0.05 }}
-                  >
-                    <span>0{i + 1}</span>
-                    {item}
-                    <ArrowUpRight />
-                  </motion.a>
-                ),
-              )}
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <main id="main" className="portfolio-page">
+      <SiteNav items={navItems} brand={portfolio.name} brandHref={`/gallery/${portfolio.slug}`} dark />
 
-      <section className="gallery-hero" id="home">
-        <img
-          src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=2200&q=90"
-          alt="Portrait by Alex Voss"
-        />
-        <div className="hero-shade" />
-        <header className="nav">
-          <Link className="photographer-name" href="/gallery/alex-voss">
-            ALEX VOSS
-          </Link>
-          <button className="menu-button" onClick={() => setMenuOpen(true)}>
-            <span>MENU</span>
-            <Menu />
-          </button>
-        </header>
+      <section className="portfolio-hero" id="home">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="portfolio-hero__image" src={portfolio.hero} alt={`Work by ${portfolio.name}`} />
+        <div className="portfolio-hero__veil" />
         <motion.div
-          className="gallery-title"
-          initial={{ y: 60, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 1, delay: 0.15 }}
+          className="shell portfolio-hero__inner"
+          initial={{ opacity: 0, y: 32 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: [0.22, 0.68, 0.2, 1] }}
         >
-          <p>BERLIN / GERMANY</p>
-          <h1>
-            ALEX
-            <br />
-            VOSS
-          </h1>
-          <p>
-            CAPTURING THE SPACE
-            <br />
-            BETWEEN PEOPLE.
-          </p>
+          <p className="eyebrow">{portfolio.discipline}</p>
+          <h1 className="display portfolio-hero__title">{portfolio.name}</h1>
+          <p className="portfolio-hero__statement">{portfolio.statement}</p>
+          <div className="portfolio-hero__meta">
+            <span>{portfolio.location}</span>
+            <span>{portfolio.works.length} selected works</span>
+            {portfolio.previewOnly && <span>Editorial preview</span>}
+          </div>
         </motion.div>
       </section>
 
-      <section className="selected-work" id="work">
-        <div className="section-heading horizontal">
-          <p className="eyebrow">Selected work · 2024—2026</p>
-          <h2>01 / The archive</h2>
-        </div>
-        <div className="work-grid">
-          {works.map(([title, meta, src, className], i) => (
-            <motion.button
-              className={`work-item ${className}`}
-              key={title}
-              onClick={() => setViewer(i)}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-            >
-              <div className="work-image">
-                <img src={src} alt={title} />
-                <span>VIEW +</span>
-              </div>
-              <div className="work-meta">
-                <h3>{title}</h3>
-                <p>{meta}</p>
-              </div>
-            </motion.button>
-          ))}
-        </div>
-      </section>
-
-      <section className="photographer-about" id="about">
-        <div>
-          <p className="eyebrow">About the photographer</p>
-          <h2>
-            Light, memory,
-            <br />
-            <em>and human presence.</em>
-          </h2>
-        </div>
-        <div className="about-content">
-          <img
-            src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=1000&q=88"
-            alt="Alex Voss portrait"
-          />
-          <p>
-            Alex Voss is a Berlin-based photographer working across portraiture,
-            documentary, and fashion. His practice explores the quiet tension
-            between intimacy and distance.
-          </p>
-          <div>
-            <a href="mailto:studio@alexvoss.com">studio@alexvoss.com</a>
-            <a href="#top">Instagram ↗</a>
+      <section className="portfolio-work section" id="work">
+        <div className="shell">
+          <div className="section-intro section-intro--row">
+            <div>
+              <p className="eyebrow">01 / Selected work</p>
+              <h2>An edited archive</h2>
+            </div>
+            <p className="meta-text">Select any photograph to view it fullscreen.</p>
+          </div>
+          <div className="work-grid">
+            {portfolio.works.map((work, i) => (
+              <motion.button
+                className={`work-item work-item--${work.shape}`}
+                key={work.title}
+                onClick={() => setViewer(i)}
+                aria-label={`View ${work.title} fullscreen`}
+                {...reveal}
+                transition={{ ...reveal.transition, delay: (i % 2) * 0.06 }}
+              >
+                <figure className="work-item__frame">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={work.image} alt={work.title} loading="lazy" />
+                </figure>
+                <div className="work-item__meta">
+                  <h3>{work.title}</h3>
+                  <p>{work.category} / {work.year}</p>
+                </div>
+              </motion.button>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="gallery-contact" id="contact">
-        <p className="eyebrow">Available worldwide</p>
-        <h2>
-          LET'S MAKE
-          <br />
-          SOMETHING REAL.
-        </h2>
-        <a href="mailto:studio@alexvoss.com" className="button button-light">
-          GET IN TOUCH <ArrowUpRight />
-        </a>
+      <section className="portfolio-about" id="about">
+        <div className="shell portfolio-about__grid">
+          <motion.div {...reveal}>
+            <p className="eyebrow">02 / About the photographer</p>
+            <h2>Light, memory,<br /><em className="serif-italic">and presence.</em></h2>
+            <p className="portfolio-about__body">{portfolio.bio}</p>
+            <div className="portfolio-about__facts">
+              <span>{portfolio.location}</span>
+              <span>{portfolio.discipline}</span>
+              {portfolio.previewOnly && <span>Editorial preview</span>}
+            </div>
+          </motion.div>
+          <motion.figure className="portfolio-about__portrait" {...reveal} transition={{ ...reveal.transition, delay: 0.1 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={portfolio.portrait} alt={`${portfolio.name} portrait`} loading="lazy" />
+          </motion.figure>
+        </div>
       </section>
-      <footer>
-        <Link className="photographer-name" href="/gallery/alex-voss">
-          ALEX VOSS
-        </Link>
-        <div className="footer-links">
-          <a href="#top">Instagram</a>
-          <a href="#top">Back to top</a>
-          <Link href="/">G-larry</Link>
+
+      <section className="portfolio-contact" id="contact">
+        <p className="eyebrow">03 / Contact</p>
+        <h2>Let&apos;s make<br />something real.</h2>
+        {portfolio.email ? (
+          <a href={`mailto:${portfolio.email}`} className="button button--solid">
+            Get in touch <ArrowUpRight aria-hidden />
+          </a>
+        ) : (
+          <Link href="/dashboard" className="button button--solid">
+            Publish your own portfolio <ArrowUpRight aria-hidden />
+          </Link>
+        )}
+      </section>
+
+      <footer className="site-footer">
+        <Link className="site-footer__brand" href={`/gallery/${portfolio.slug}`}>{portfolio.name}</Link>
+        <div className="site-footer__links">
+          <a href="#home">Back to top</a>
+          <Link href="/">G-larry archive</Link>
+        </div>
+        <div className="site-footer__legal">
+          <span>© 2026 G-larry. All rights reserved.</span>
+          <span>Independent photography, published with intention.</span>
         </div>
       </footer>
 
-      <AnimatePresence>
-        {viewer !== null && (
-          <motion.div
-            className="photo-viewer"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <button className="viewer-close" onClick={() => setViewer(null)}>
-              <X /> CLOSE
-            </button>
-            <button
-              className="viewer-prev"
-              onClick={() =>
-                setViewer((viewer - 1 + works.length) % works.length)
-              }
-            >
-              <ArrowLeft />
-            </button>
-            <motion.img
-              key={viewer}
-              src={works[viewer][2]}
-              alt={works[viewer][0]}
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-            />
-            <button
-              className="viewer-next"
-              onClick={() => setViewer((viewer + 1) % works.length)}
-            >
-              <ArrowRight />
-            </button>
-            <div className="viewer-meta">
-              <span>{works[viewer][0]}</span>
-              <span>
-                {String(viewer + 1).padStart(2, "0")} /{" "}
-                {String(works.length).padStart(2, "0")}
-              </span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <PhotoViewer
+        images={viewerImages}
+        index={viewer}
+        onIndexChange={setViewer}
+        onClose={closeViewer}
+        label={`${portfolio.name} photo viewer`}
+      />
     </main>
   );
 }

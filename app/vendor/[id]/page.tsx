@@ -1,9 +1,10 @@
 "use client";
 
-import { use, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ImagePlus, MessageCircle, X } from "lucide-react";
+import { use, useCallback, useMemo, useState } from "react";
+import { MotionConfig, motion } from "framer-motion";
+import { ArrowUpRight, ImagePlus, MessageCircle } from "lucide-react";
 import Link from "next/link";
+import { PhotoViewer, type ViewerImage } from "../../components/photo-viewer";
 import { findVendor, useVendors, vendorPath } from "../../../lib/vendor-store";
 
 const ALL = "Semua";
@@ -14,172 +15,163 @@ export default function VendorPage({ params }: { params: Promise<{ id: string }>
   const vendor = useMemo(() => findVendor(vendors, id), [vendors, id]);
   const [album, setAlbum] = useState(ALL);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const closeViewer = useCallback(() => setLightbox(null), []);
 
   const albums = useMemo(
-    () => Array.from(new Set((vendor?.photos ?? []).map((p) => p.album.trim()).filter(Boolean))),
+    () => Array.from(new Set((vendor?.photos ?? []).map((photo) => photo.album.trim()).filter(Boolean))),
     [vendor],
   );
+
   const activeAlbum = albums.includes(album) ? album : ALL;
   const shown = useMemo(
-    () => (vendor ? (activeAlbum === ALL ? vendor.photos : vendor.photos.filter((p) => p.album.trim() === activeAlbum)) : []),
+    () => (vendor ? (activeAlbum === ALL ? vendor.photos : vendor.photos.filter((photo) => photo.album.trim() === activeAlbum)) : []),
     [vendor, activeAlbum],
   );
 
-  useEffect(() => {
-    if (lightbox === null) return;
-    const count = shown.length;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(null);
-      if (e.key === "ArrowRight") setLightbox((i) => (i === null ? i : (i + 1) % count));
-      if (e.key === "ArrowLeft") setLightbox((i) => (i === null ? i : (i - 1 + count) % count));
-    };
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
-  }, [lightbox, shown.length]);
+  const viewerImages = useMemo<ViewerImage[]>(
+    () => shown.map((photo) => ({ id: photo.id, src: photo.src, title: photo.caption || vendor?.name || "Photograph" })),
+    [shown, vendor?.name],
+  );
 
-  if (!ready) return <main className="v-root" aria-busy="true" />;
+  if (!ready) return <main id="main" className="vp-root" aria-busy="true" />;
 
   if (!vendor) {
     return (
-      <main className="v-root v-missing">
-        <p className="v-mono">Vendor {decodeURIComponent(id)}</p>
-        <h1>Halaman ini belum ada.</h1>
-        <p>Belum ada vendor dengan nomor tersebut. Daftarkan vendor baru di dashboard dan halamannya langsung aktif.</p>
-        <div className="v-actions">
-          <Link href="/dashboard" className="v-btn">Buka dashboard</Link>
-          <Link href="/" className="v-btn ghost">Ke beranda</Link>
+      <main id="main" className="vp-root vp-missing">
+        <p className="eyebrow">Studio / {decodeURIComponent(id)}</p>
+        <h1 className="display">This studio page does not exist.</h1>
+        <p>No studio is registered under that number. Register one in the workspace and its public page is created immediately.</p>
+        <div className="vp-actions">
+          <Link href="/dashboard" className="button button--solid">Open workspace</Link>
+          <Link href="/" className="button button--outline">Return home</Link>
         </div>
       </main>
     );
   }
 
-  const current = lightbox !== null ? shown[lightbox] : null;
+  const viewerIndex = lightbox !== null && lightbox < shown.length ? lightbox : null;
   const waLink = vendor.whatsapp
     ? `https://wa.me/${vendor.whatsapp}?text=${encodeURIComponent(`Halo ${vendor.name}, saya ingin tanya soal booking.`)}`
     : "";
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="v-root">
-        <section className="v-hero">
-          {vendor.cover && <img className="v-hero-img" src={vendor.cover} alt="" />}
-          <div className="v-hero-shade" />
-          <header className="v-nav">
-            <Link className="brand" href="/">G-larry</Link>
-            <Link href="/dashboard" className="v-navlink">Dashboard</Link>
+      <main id="main" className="vp-root">
+        <section className="vp-hero">
+          {vendor.cover && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="vp-hero__image" src={vendor.cover} alt="" />
+          )}
+          <div className="vp-hero__veil" />
+          <header className="vp-nav">
+            <Link className="site-nav__brand" href="/">G-larry</Link>
+            <Link href="/dashboard" className="vp-nav__link">Workspace</Link>
           </header>
-          <motion.div className="v-hero-copy" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1] }}>
-            <div className="v-badges">
-              <span className="v-badge">VENDOR NO. {vendor.vendorNumber}</span>
-              {vendor.status === "draft" && <span className="v-badge v-badge-draft">Draft, belum tampil di beranda</span>}
+
+          <motion.div
+            className="shell vp-hero__inner"
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, ease: [0.22, 0.68, 0.2, 1] }}
+          >
+            <div className="vp-badges">
+              <span className="vp-badge">Studio no. {vendor.vendorNumber}</span>
+              {vendor.status === "draft" && <span className="vp-badge vp-badge--draft">Draft · hidden from the directory</span>}
             </div>
-            <h1>{vendor.name}</h1>
-            <p className="v-meta">
+            <h1 className="display vp-hero__title">{vendor.name}</h1>
+            <div className="vp-hero__meta">
               <span>{vendor.category}</span>
               {vendor.city && <span>{vendor.city}</span>}
-              <span>{vendor.photos.length} foto</span>
-            </p>
-            {vendor.bio && <p className="v-bio">{vendor.bio}</p>}
-            <div className="v-actions">
+              <span>{vendor.photos.length} photographs</span>
+            </div>
+            {vendor.bio && <p className="vp-hero__bio">{vendor.bio}</p>}
+            <div className="vp-actions">
               {waLink && (
-                <a className="v-btn" href={waLink} target="_blank" rel="noreferrer">
+                <a className="button button--solid" href={waLink} target="_blank" rel="noreferrer">
                   <MessageCircle aria-hidden /> Booking via WhatsApp
                 </a>
               )}
-              {vendor.photos.length > 0 && <a className="v-btn ghost" href="#galeri">Lihat galeri</a>}
+              {vendor.photos.length > 0 && (
+                <a className="button button--outline" href="#galeri">
+                  View gallery <ArrowUpRight aria-hidden />
+                </a>
+              )}
             </div>
           </motion.div>
         </section>
 
-        <section className="v-gallery-section" id="galeri">
-          <div className="v-gallery-head">
-            <h2>Galeri</h2>
-            {albums.length > 1 && (
-              <div className="v-chips" role="group" aria-label="Filter album">
-                {[ALL, ...albums].map((a) => (
-                  <button key={a} className="v-chip" aria-pressed={activeAlbum === a} onClick={() => setAlbum(a)}>
-                    {a}
-                  </button>
+        <section className="vp-gallery section" id="galeri">
+          <div className="shell">
+            <div className="vp-gallery__head">
+              <div>
+                <p className="eyebrow">01 / {vendor.name}</p>
+                <h2 className="display">Selected work</h2>
+              </div>
+              {albums.length > 1 && (
+                <div className="vp-chips" role="group" aria-label="Filter album">
+                  {[ALL, ...albums].map((name) => (
+                    <button
+                      key={name}
+                      className="v-chip"
+                      aria-pressed={activeAlbum === name}
+                      onClick={() => {
+                        setAlbum(name);
+                        setLightbox(null);
+                      }}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {vendor.photos.length === 0 ? (
+              <div className="vp-empty">
+                <ImagePlus aria-hidden />
+                <h3>The gallery is empty</h3>
+                <p>{vendor.name} has not uploaded any photographs yet. Add them from the workspace and this page will update automatically.</p>
+                <Link href="/dashboard" className="button button--solid">Add photographs</Link>
+              </div>
+            ) : (
+              <div className={`vp-grid vp-grid--${vendor.theme}`}>
+                {shown.map((photo, i) => (
+                  <motion.button
+                    key={photo.id}
+                    className="vp-item"
+                    onClick={() => setLightbox(i)}
+                    aria-label={`View photograph ${i + 1}${photo.caption ? `: ${photo.caption}` : ""}`}
+                    initial={{ opacity: 0, y: 22 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: Math.min(i, 10) * 0.04, ease: [0.22, 0.68, 0.2, 1] }}
+                  >
+                    <figure className="vp-frame">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photo.src} alt={photo.caption || `${vendor.name}, photograph ${i + 1}`} loading="lazy" />
+                    </figure>
+                    {photo.caption && <span className="vp-cap">{photo.caption}</span>}
+                  </motion.button>
                 ))}
               </div>
             )}
           </div>
-
-          {vendor.photos.length === 0 ? (
-            <div className="v-empty">
-              <ImagePlus aria-hidden />
-              <h3>Galeri masih kosong</h3>
-              <p>{vendor.name} belum mengunggah foto. Tambahkan foto lewat dashboard dan halaman ini akan terisi otomatis.</p>
-              <Link href="/dashboard" className="v-btn">Isi galeri di dashboard</Link>
-            </div>
-          ) : (
-            <div className={`v-gallery v-${vendor.theme}`}>
-              {shown.map((p, i) => (
-                <motion.button
-                  key={p.id}
-                  className="v-item"
-                  onClick={() => setLightbox(i)}
-                  aria-label={`Buka foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`}
-                  initial={{ opacity: 0, y: 28 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: Math.min(i, 12) * 0.05, ease: [0.2, 0.7, 0.2, 1] }}
-                >
-                  <div className="v-frame">
-                    <motion.img src={p.src} alt={p.caption || `${vendor.name}, foto ${i + 1}`} loading="lazy" whileHover={{ scale: 1.03 }} transition={{ duration: 0.6 }} />
-                  </div>
-                  {p.caption && <span className="v-cap">{p.caption}</span>}
-                </motion.button>
-              ))}
-            </div>
-          )}
         </section>
 
-        <footer className="v-footer">
-          <Link className="brand" href="/">G-larry</Link>
-          <span>{vendor.name}, halaman {vendorPath(vendor)}</span>
-          <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Kembali ke atas</a>
+        <footer className="vp-footer">
+          <Link className="site-nav__brand" href="/">G-larry</Link>
+          <span>{vendor.name} · {vendorPath(vendor)}</span>
+          <a href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+            Back to top
+          </a>
         </footer>
 
-        <AnimatePresence>
-          {current && lightbox !== null && (
-            <motion.div
-              className="v-lightbox"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Penampil foto"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setLightbox(null)}
-            >
-              <button className="v-lb-close" autoFocus onClick={() => setLightbox(null)}><X aria-hidden /> Tutup</button>
-              {shown.length > 1 && (
-                <>
-                  <button className="v-lb-nav prev" aria-label="Foto sebelumnya" onClick={(e) => { e.stopPropagation(); setLightbox((lightbox - 1 + shown.length) % shown.length); }}><ArrowLeft aria-hidden /></button>
-                  <button className="v-lb-nav next" aria-label="Foto berikutnya" onClick={(e) => { e.stopPropagation(); setLightbox((lightbox + 1) % shown.length); }}><ArrowRight aria-hidden /></button>
-                </>
-              )}
-              <motion.img
-                key={current.id}
-                src={current.src}
-                alt={current.caption || vendor.name}
-                initial={{ scale: 0.96, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.35 }}
-                onClick={(e) => e.stopPropagation()}
-              />
-              <div className="v-lb-meta" onClick={(e) => e.stopPropagation()}>
-                <span>{current.caption || vendor.name}</span>
-                <span aria-live="polite">{lightbox + 1} / {shown.length}</span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <PhotoViewer
+          images={viewerImages}
+          index={viewerIndex}
+          onIndexChange={setLightbox}
+          onClose={closeViewer}
+          label={`${vendor.name} photo viewer`}
+        />
       </main>
     </MotionConfig>
   );
